@@ -5,7 +5,6 @@ not end up in access logs."""
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
 
 from fastapi import APIRouter, Response
 from sqlalchemy import delete, func, select
@@ -242,7 +241,7 @@ async def plan_route(body: PlanIn, user: CurrentUser, db: DB) -> PlanOut:
 @router.get("/me/route/status", response_model=StatusOut)
 async def route_status(user: CurrentUser, db: DB) -> StatusOut:
     ix = get_index()
-    today = datetime.now(planner.ZONE).date()
+    today = utcnow().astimezone(planner.ZONE).date()
     meta = await feeds.feed_for(db, today)
     return StatusOut(
         schedule=await service.schedule_out(db, meta) if meta else None,

@@ -19,6 +19,7 @@ from sqlalchemy import select, text
 from app.db.session import get_sessionmaker
 from app.models import TransitFeed, TransitSource
 from app.modules.transit import feeds, gtfs, jakdojade, planner, raptor, service
+from app.modules.transit import router as transit_router
 from app.modules.transit.addresses import fold, get_index
 from app.modules.transit.geo import cs2000_to_wgs84, haversine_m
 from app.security.sealed import SealedError, seal, unseal
@@ -393,6 +394,13 @@ async def test_jakdojade_is_not_called_without_keys() -> None:
 
 
 # ---- API: places, access, plans ----------------------------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def api_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The API tests use a test timetable valid 26 Oct - 15 Nov 2026, so "now" for the route
+    API is pinned inside it; otherwise the tests break once the real date leaves that window."""
+    monkeypatch.setattr(transit_router, "utcnow", lambda: at(TUESDAY, 6, 0).astimezone(UTC))
 
 
 async def add_feed(net: fx.Net) -> None:
