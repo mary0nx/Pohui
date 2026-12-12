@@ -835,3 +835,80 @@
     transition: none !important;
   }
 }
+
+/* --- Seasonal layer (components/layout/SeasonalLayer.tsx) -------------------------------
+   A decorative layer behind the page content; on/off in Profile → Приложение. It sits at
+   z-index -1 under the in-flow content, so the body's own background must not cover it. */
+html[data-season] body {
+  background: transparent;
+}
+html[data-season="garland"] {
+  /* Room above the screen title for the lights. */
+  --season-gap: 30px;
+}
+.seasonal-layer {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  padding-top: var(--safe-top);
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+.garland {
+  position: relative;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 900px;
+  aspect-ratio: 1199 / 360;
+  /* Melts into the page background, so there is no visible edge. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+}
+@media (min-width: 900px) {
+  .garland {
+    -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent), linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to bottom, #000 45%, transparent), linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+    mask-composite: intersect;
+  }
+}
+.garland-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.garland-glow {
+  position: absolute;
+  width: 9%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(255 226 150 / 0.75) 0%, rgb(255 210 120 / 0.32) 32%, transparent 68%);
+  opacity: 0.35;
+  animation: garland-breathe 5s ease-in-out infinite alternate;
+  will-change: opacity;
+}
+@keyframes garland-breathe {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+/* The picture has a cream background; on the dark theme only the warm lights are shown. */
+[data-theme="dark"] .garland-picture {
+  display: none;
+}
+[data-theme="dark"] .garland-glow {
+  width: 6%;
+  background: radial-gradient(circle, rgb(255 230 170 / 0.9) 0%, rgb(255 200 110 / 0.35) 30%, transparent 70%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .garland-glow {
+    animation: none;
+    opacity: 0.55;
+  }
+}

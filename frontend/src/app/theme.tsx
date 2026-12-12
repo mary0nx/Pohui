@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
+import { seasonFor, type SeasonId } from "@/lib/seasons";
 import { cloudGet, cloudSet, onTelegramThemeChange, paintChrome, telegramColorScheme } from "@/lib/telegram";
 
 export type ThemeMode = "system" | "light" | "dark";
@@ -8,6 +9,8 @@ export type ThemeMode = "system" | "light" | "dark";
 const STORAGE = "familyos.theme.v2";
 // v2: the 2026 redesign re-tuned all palettes; earlier choices start again from coral.
 const PALETTE_STORAGE = "familyos.palette.v2";
+// "off" hides seasonal decorations (e.g. the December garland); anything else shows them.
+const SEASONAL_STORAGE = "familyos.seasonal.v1";
 
 /** Accent palettes; colors live in styles/index.css under [data-palette]. */
 export const PALETTES = [
@@ -27,6 +30,11 @@ interface ThemeValue {
   setMode: (m: ThemeMode) => void;
   palette: Palette;
   setPalette: (p: Palette) => void;
+  /** Seasonal decorations are shown in their season unless switched off. */
+  seasonalEnabled: boolean;
+  setSeasonalEnabled: (v: boolean) => void;
+  /** The decoration shown right now: in season and enabled. */
+  season: SeasonId | null;
 }
 
 const ThemeContext = createContext<ThemeValue | null>(null);
@@ -71,10 +79,17 @@ function readPalette(): Palette {
   return isPalette(v) ? v : "coral";
 }
 
+function readSeasonal(): boolean {
+  return readLocal(SEASONAL_STORAGE) !== "off";
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>(readMode);
   const [palette, setPaletteState] = useState<Palette>(readPalette);
   const [system, setSystem] = useState<"light" | "dark">(systemScheme);
+  const [seasonalEnabled, setSeasonalState] = useState<boolean>(readSeasonal);
+  // Checked once per launch: the app is reopened far more often than a season changes.
+  const [currentSeason] = useState<SeasonId | null>(() => seasonFor(new Date()));
 
   useEffect(() => {
     const update = () => setSystem(systemScheme());
@@ -90,7 +105,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // The choice made on another device arrives through Telegram CloudStorage.
   useEffect(() => {
     let cancelled = false;
-    void Promise.all([cloudGet(STORAGE), cloudGet(PALETTE_STORAGE)]).then(([m, p]) => {
+    void Promise.all([cloudGet(STORAGE), cloudGet(PALETTE_STORAGE), cloudGet(SEASONAL_STORAGE)]).then(([m, p, sz]) => {
       if (cancelled) return;
       if (isMode(m)) {
         setModeState(m);
@@ -100,6 +115,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         setPaletteState(p);
         writeLocal(PALETTE_STORAGE, p);
       }
+      if (sz === "on" || sz === "off") {
+        setSeasonalState(sz === "on");
+        writeLocal(SEASONAL_STORAGE, sz);
+      }
     });
     return () => {
       cancelled = true;
@@ -107,6 +126,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resolved = mode === "system" ? system : mode;
+  const season = seasonalEnabled ? currentSeason : null;
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (season) root.dataset.season = season;
+    else delete root.dataset.season;
+  }, [season]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -122,6 +148,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       mode,
       resolved,
       palette,
+      seasonalEnabled,
+      season,
+      setSeasonalEnabled: (v) => {
+        const stored = v ? "on" : "off";
+        setSeasonalState(v);
+        writeLocal(SEASONAL_STORAGE, stored);
+        cloudSet(SEASONAL_STORAGE, stored);
+      },
       setMode: (m) => {
         setModeState(m);
         writeLocal(STORAGE, m);
@@ -133,7 +167,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         cloudSet(PALETTE_STORAGE, p);
       },
     }),
-    [mode, resolved, palette],
+    [mode, resolved, palette, seasonalEnabled, season],
   );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

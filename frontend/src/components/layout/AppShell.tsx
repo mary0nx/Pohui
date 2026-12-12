@@ -12,6 +12,7 @@ import { cn } from "@/lib/cn";
 import { haptic, showBackButton } from "@/lib/telegram";
 
 import { AiFab } from "./AiFab";
+import { SeasonalLayer } from "./SeasonalLayer";
 
 const TABS = [
   { to: "/", key: "nav.home", icon: Home, end: true },
@@ -60,12 +61,17 @@ export function AppShell() {
     await qc.refetchQueries({ type: "active" });
   }, [qc]);
   const page = (
-    <main className={cn("pt-safe animate-page-in px-4", onAssistant ? "pb-0" : showFab ? "pb-nav-fab" : "pb-nav")} key={location.pathname.split("/")[1]}>
+    <main
+      className={cn("animate-page-in px-4", onAssistant ? "pb-0" : showFab ? "pb-nav-fab" : "pb-nav")} key={location.pathname.split("/")[1]}
+      // --season-gap leaves room for a seasonal decoration above the title (0 when off).
+      style={{ paddingTop: onAssistant ? "var(--safe-top)" : "calc(var(--safe-top) + var(--season-gap, 0px))" }}
+    >
       <Outlet />
     </main>
   );
   return (
     <div className="mx-auto min-h-dvh w-full max-w-lg">
+      {!onAssistant && <SeasonalLayer />}
       {/* The assistant chat scrolls on its own; every other screen refreshes with a pull. */}
       {onAssistant ? page : <PullToRefresh onRefresh={refreshAll}>{page}</PullToRefresh>}
       {showFab && <AiFab />}

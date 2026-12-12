@@ -14,6 +14,7 @@ import { useI18n, type Locale } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
 import { disablePush } from "@/lib/pwa";
+import { SEASONS, seasonFor } from "@/lib/seasons";
 import { addToHomeScreen, homeScreenStatus, webApp, type HomeScreenStatus } from "@/lib/telegram";
 import type { Family, Invitation, InvitationCreated, Member, Role } from "@/types/api";
 
@@ -47,7 +48,8 @@ function HomeScreenRow() {
 export function ProfilePage() {
   const { f, familyId, family, me, userId, role, tz } = useFamily();
   const { refreshMe, logout, setActiveFamily } = useSession();
-  const { mode, setMode, palette, setPalette, resolved } = useTheme();
+  const { mode, setMode, palette, setPalette, resolved, seasonalEnabled, setSeasonalEnabled } = useTheme();
+  const seasonNow = SEASONS.find((s) => s.id === seasonFor(new Date()));
   const aiEnabled = useAiEnabled();
   const { locale, setLocale, t } = useI18n();
   const qc = useQueryClient();
@@ -264,6 +266,7 @@ export function ProfilePage() {
               })}
             </div>
           </div>
+          {seasonNow && <Switch label={seasonNow.label} description="Тёплые огоньки вверху экранов. Только украшение — цвета и карточки не меняются." checked={seasonalEnabled} onChange={setSeasonalEnabled} />}
           <Select label={t("settings.language")} value={locale} onChange={(e) => setLocale(e.target.value as Locale)} hint="Перевод на английский и польский пока частичный">
             <option value="ru">Русский</option>
             <option value="en">English</option>
